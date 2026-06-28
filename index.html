@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四大指数全收益分析</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --panel:#ffffff; --panel2:#f0f2f6; --line:#dde1e8;
+    --txt:#1a1d24; --mut:#5b6573; --accent:#2563eb;
+    --hs300:#e74c3c; --zz500:#e08e0b; --sp500:#2f7fd1; --ndx:#1aa053; --port:#9333ea;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--mut);margin:0 0 20px;font-size:13px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+  .panel h2{font-size:15px;margin:0 0 14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+  .ctl .grp{display:flex;flex-direction:column;gap:5px}
+  label{font-size:12px;color:var(--mut)}
+  select,input[type=number]{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;min-width:120px}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+  .btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:12px;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .btn.on{background:var(--accent);color:#06101f;border-color:var(--accent);font-weight:600}
+  .period-note{color:var(--mut);font-size:12px;margin-top:10px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;border-top:3px solid var(--c)}
+  .card .nm{font-weight:600;font-size:13px;margin-bottom:10px;color:var(--c)}
+  .card .big{font-size:24px;font-weight:700}
+  .card .lbl{font-size:11px;color:var(--mut)}
+  .card .row{display:flex;justify-content:space-between;margin-top:8px;font-size:12px}
+  .card .row span:last-child{font-weight:600}
+  .pos{color:#15a34a}.neg{color:#dc2626}
+  canvas{width:100%;display:block}
+  .chartbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px}
+  .leg span{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+  .leg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+  .leg .off{opacity:.35}
+  .toggle{margin-left:auto;display:flex;gap:6px;align-items:center}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:9px 8px;text-align:center;border:1px solid var(--line)}
+  th{color:var(--mut);font-weight:600}
+  td.name{text-align:left;font-weight:600}
+  .corrcell{font-weight:600;border-radius:0}
+  .alloc-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+  .weights .wrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .weights .wrow .wnm{width:130px;font-size:13px}
+  .weights input[type=range]{flex:1}
+  .weights .wv{width:46px;text-align:right;font-variant-numeric:tabular-nums}
+  .pstats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
+  .pstat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .pstat .v{font-size:20px;font-weight:700}
+  .pstat .k{font-size:11px;color:var(--mut)}
+  .modelbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .note{color:var(--mut);font-size:12px;line-height:1.7}
+  .note b{color:var(--txt)}
+  .tip{position:fixed;pointer-events:none;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;display:none;z-index:9;box-shadow:0 6px 20px rgba(16,24,40,.16)}
+  .tip .tt{color:var(--mut);margin-bottom:4px}
+  .tip div{white-space:nowrap}
+  @media(max-width:820px){.cards{grid-template-columns:repeat(2,1fr)}.alloc-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>四大指数 · 全收益历史回报分析</h1>
+  <p class="sub">沪深300 · 中证500 · 标普500 · 纳斯达克100 ｜ 均为<strong>全收益口径（含股息再投资）</strong>｜ 月度数据 2005-01 至 2026-06</p>
+
+  <div class="panel">
+    <h2>① 选择时间区间</h2>
+    <div class="ctl">
+      <div class="grp"><label>起始月份</label><select id="start"></select></div>
+      <div class="grp"><label>结束月份</label><select id="end"></select></div>
+      <div class="presets" id="presets">
+        <button class="btn" data-y="1">近1年</button>
+        <button class="btn" data-y="3">近3年</button>
+        <button class="btn" data-y="5">近5年</button>
+        <button class="btn" data-y="10">近10年</button>
+        <button class="btn" data-y="15">近15年</button>
+        <button class="btn on" data-y="all">全部</button>
+      </div>
+    </div>
+    <div class="period-note" id="pnote"></div>
+  </div>
+
+  <div class="panel">
+    <h2>② 各指数年化回报（选定区间）</h2>
+    <div class="cards" id="cards"></div>
+    <div class="note" style="margin-top:12px">年化回报＝按所选区间几何年化（CAGR）；波动率＝月收益标准差年化；最大回撤＝区间内峰值到谷值最大跌幅。沪深300/中证500为人民币计价，标普500/纳指100为美元计价（未做汇率换算）。</div>
+  </div>
+
+  <div class="panel">
+    <h2>③ 累计净值走势（区间起点 = 100）</h2>
+    <div class="chartbar">
+      <div class="leg" id="legend"></div>
+      <div class="toggle"><label style="cursor:pointer"><input type="checkbox" id="logscale"> 对数坐标</label></div>
+    </div>
+    <canvas id="chart" height="380"></canvas>
+  </div>
+
+  <div class="panel">
+    <h2>④ 两两相关性（区间内月度收益）</h2>
+    <div id="corr"></div>
+    <div class="note" style="margin-top:12px">相关系数基于选定区间的<b>月度收益率</b>计算（皮尔逊）。数值越接近 1 越同涨同跌；越低则分散效果越好。</div>
+  </div>
+
+  <div class="panel">
+    <h2>⑤ 资产配置组合（实时回测 + 建议）</h2>
+    <div class="modelbtns" id="models"></div>
+    <div class="alloc-grid">
+      <div class="weights" id="weights"></div>
+      <div>
+        <div class="pstats" id="pstats"></div>
+        <div class="note" id="reco" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">数据来源：中证指数有限公司（沪深300全收益 H00300 / 中证500全收益 H00905，官方全收益指数）、Yahoo Finance（标普500以 SPY 复权净值、纳斯达克100以 QQQ 复权净值近似全收益，复权净值已含分红再投资，扣除约 0.1–0.2%/年的 ETF 费率）。本页仅供研究参考，不构成投资建议。</p>
+</div>
+<div class="tip" id="tip"></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA;
+const META = [
+  {k:'hs300', nm:'沪深300', c:getCSS('--hs300')},
+  {k:'zz500', nm:'中证500', c:getCSS('--zz500')},
+  {k:'sp500', nm:'标普500', c:getCSS('--sp500')},
+  {k:'ndx',   nm:'纳指100', c:getCSS('--ndx')},
+];
+function getCSS(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+const months = D.months;            // ['2005-01',...]
+const S = D.series;                 // {hs300:[...],...}
+const visible = {hs300:true,zz500:true,sp500:true,ndx:true,port:false};
+let weights = {hs300:25,zz500:25,sp500:25,ndx:25};
+
+// ---------- helpers ----------
+const fmtPct = x => (x>=0?'+':'')+(x*100).toFixed(2)+'%';
+const cls = x => x>=0?'pos':'neg';
+function yearsBetween(i,j){ // month index distance in years
+  const a=months[i], b=months[j];
+  const ya=+a.slice(0,4), ma=+a.slice(5), yb=+b.slice(0,4), mb=+b.slice(5);
+  return ((yb-ya)*12+(mb-ma))/12;
+}
+function cagr(arr,i,j){ const yrs=yearsBetween(i,j); return Math.pow(arr[j]/arr[i],1/yrs)-1; }
+function totalRet(arr,i,j){ return arr[j]/arr[i]-1; }
+function monthlyRets(arr,i,j){ const r=[]; for(let t=i+1;t<=j;t++) r.push(arr[t]/arr[t-1]-1); return r; }
+function annVol(rets){ if(rets.length<2)return 0; const m=rets.reduce((a,b)=>a+b,0)/rets.length;
+  const v=rets.reduce((a,b)=>a+(b-m)**2,0)/(rets.length-1); return Math.sqrt(v)*Math.sqrt(12); }
+function maxDD(arr,i,j){ let peak=arr[i],dd=0; for(let t=i;t<=j;t++){ if(arr[t]>peak)peak=arr[t]; dd=Math.min(dd,arr[t]/peak-1);} return dd; }
+function corr(a,b){ const n=Math.min(a.length,b.length); if(n<3)return NaN;
+  let ma=0,mb=0; for(let k=0;k<n;k++){ma+=a[k];mb+=b[k];} ma/=n;mb/=n;
+  let sa=0,sb=0,sab=0; for(let k=0;k<n;k++){const da=a[k]-ma,db=b[k]-mb; sa+=da*da;sb+=db*db;sab+=da*db;}
+  return sab/Math.sqrt(sa*sb); }
+function portfolioSeries(i,j){ // rebalanced monthly, normalized to 100 at i
+  const wsum=Object.values(weights).reduce((a,b)=>a+b,0)||1;
+  const w={}; META.forEach(m=>w[m.k]=weights[m.k]/wsum);
+  const out=[100]; const ret=[];
+  for(let t=i+1;t<=j;t++){ let r=0; META.forEach(m=>r+=w[m.k]*(S[m.k][t]/S[m.k][t-1]-1)); ret.push(r); out.push(out[out.length-1]*(1+r)); }
+  return {nav:out, ret};
+}
+
+// ---------- controls ----------
+const selStart=document.getElementById('start'), selEnd=document.getElementById('end');
+months.forEach((m,idx)=>{ selStart.add(new Option(m,idx)); selEnd.add(new Option(m,idx)); });
+selStart.value=0; selEnd.value=months.length-1;
+
+function setPreset(y){
+  document.querySelectorAll('#presets .btn').forEach(b=>b.classList.toggle('on', b.dataset.y==y));
+  const lastIdx=months.length-1;
+  if(y==='all'){ selStart.value=0; }
+  else { let want=lastIdx - Math.round(y*12); selStart.value=Math.max(0,want); }
+  selEnd.value=lastIdx;
+  render();
+}
+document.querySelectorAll('#presets .btn').forEach(b=>b.onclick=()=>setPreset(b.dataset.y));
+selStart.onchange=selEnd.onchange=()=>{ document.querySelectorAll('#presets .btn').forEach(b=>b.classList.remove('on')); fixRange(); render(); };
+function fixRange(){ let i=+selStart.value,j=+selEnd.value; if(i>=j){ selStart.value=Math.max(0,j-12);} }
+
+// ---------- render ----------
+function render(){
+  let i=+selStart.value, j=+selEnd.value; if(i>=j)i=Math.max(0,j-1);
+  const yrs=yearsBetween(i,j);
+  document.getElementById('pnote').innerHTML=`区间：<b>${months[i]} → ${months[j]}</b>　共 ${j-i} 个月 ≈ ${yrs.toFixed(1)} 年`;
+  renderCards(i,j);
+  renderCorr(i,j);
+  renderAlloc(i,j);
+  drawChart(i,j);
+}
+
+function renderCards(i,j){
+  const el=document.getElementById('cards'); el.innerHTML='';
+  META.forEach(m=>{
+    const arr=S[m.k]; const cg=cagr(arr,i,j), tr=totalRet(arr,i,j), vol=annVol(monthlyRets(arr,i,j)), dd=maxDD(arr,i,j);
+    const d=document.createElement('div'); d.className='card'; d.style.setProperty('--c',m.c);
+    d.innerHTML=`<div class="nm">${m.nm}</div>
+      <div class="big ${cls(cg)}">${fmtPct(cg)}</div><div class="lbl">年化回报 (CAGR)</div>
+      <div class="row"><span>累计回报</span><span class="${cls(tr)}">${fmtPct(tr)}</span></div>
+      <div class="row"><span>年化波动率</span><span>${(vol*100).toFixed(1)}%</span></div>
+      <div class="row"><span>最大回撤</span><span class="neg">${(dd*100).toFixed(1)}%</span></div>`;
+    el.appendChild(d);
+  });
+}
+
+function renderCorr(i,j){
+  const rets={}; META.forEach(m=>rets[m.k]=monthlyRets(S[m.k],i,j));
+  let h='<table><tr><th></th>'+META.map(m=>`<th style="color:${m.c}">${m.nm}</th>`).join('')+'</tr>';
+  META.forEach(a=>{
+    h+=`<tr><td class="name" style="color:${a.c}">${a.nm}</td>`;
+    META.forEach(b=>{
+      const c=corr(rets[a.k],rets[b.k]);
+      const bg=corrColor(c);
+      h+=`<td class="corrcell" style="background:${bg};color:${Math.abs(c)>0.55?'#fff':'var(--txt)'}">${c.toFixed(2)}</td>`;
+    });
+    h+='</tr>';
+  });
+  h+='</table>';
+  document.getElementById('corr').innerHTML=h;
+}
+function corrColor(c){ // -1 blue .. 0 grey .. 1 red
+  if(c>=0){ const t=c; return `rgba(231,76,60,${0.12+0.78*t})`; }
+  const t=-c; return `rgba(52,152,219,${0.12+0.78*t})`;
+}
+
+// ---------- allocation ----------
+const models={
+  '等权四分': {hs300:25,zz500:25,sp500:25,ndx:25},
+  'A股为主':  {hs300:40,zz500:20,sp500:25,ndx:15},
+  '美股为主': {hs300:15,zz500:10,sp500:40,ndx:35},
+  '大盘价值': {hs300:35,zz500:5,sp500:45,ndx:15},
+  '进取成长': {hs300:15,zz500:25,sp500:20,ndx:40},
+};
+function buildModelBtns(){
+  const el=document.getElementById('models');
+  el.innerHTML=Object.keys(models).map(n=>`<button class="btn" data-m="${n}">${n}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ weights={...models[b.dataset.m]}; syncWeightInputs(); render(); });
+}
+function buildWeightInputs(){
+  const el=document.getElementById('weights');
+  el.innerHTML=META.map(m=>`<div class="wrow"><div class="wnm" style="color:${m.c}">${m.nm}</div>
+    <input type="range" min="0" max="100" step="5" id="w_${m.k}" value="${weights[m.k]}">
+    <div class="wv" id="wv_${m.k}">${weights[m.k]}%</div></div>`).join('')+
+    `<div class="wrow"><div class="wnm">合计</div><div style="flex:1"></div><div class="wv" id="wsum"></div></div>`;
+  META.forEach(m=>{ document.getElementById('w_'+m.k).oninput=e=>{ weights[m.k]=+e.target.value; document.getElementById('wv_'+m.k).textContent=e.target.value+'%'; render(); }; });
+}
+function syncWeightInputs(){ META.forEach(m=>{ const s=document.getElementById('w_'+m.k); s.value=weights[m.k]; document.getElementById('wv_'+m.k).textContent=weights[m.k]+'%'; }); }
+
+function renderAlloc(i,j){
+  const sum=Object.values(weights).reduce((a,b)=>a+b,0);
+  document.getElementById('wsum').textContent=sum+'%'+(sum!==100?' (按比例归一)':'');
+  const {nav,ret}=portfolioSeries(i,j);
+  const cg=Math.pow(nav[nav.length-1]/nav[0],1/yearsBetween(i,j))-1;
+  const tr=nav[nav.length-1]/nav[0]-1;
+  const vol=annVol(ret);
+  const dd=maxDD(nav,0,nav.length-1);
+  const rf=0.02; const sharpe=vol>0?(cg-rf)/vol:0;
+  const ps=document.getElementById('pstats');
+  ps.innerHTML=`
+    <div class="pstat"><div class="v ${cls(cg)}">${fmtPct(cg)}</div><div class="k">组合年化回报</div></div>
+    <div class="pstat"><div class="v">${(vol*100).toFixed(1)}%</div><div class="k">年化波动率</div></div>
+    <div class="pstat"><div class="v neg">${(dd*100).toFixed(1)}%</div><div class="k">最大回撤</div></div>
+    <div class="pstat"><div class="v">${sharpe.toFixed(2)}</div><div class="k">夏普比率 (rf=2%)</div></div>`;
+  buildReco(i,j,{cg,vol,dd,sharpe});
+}
+
+function buildReco(i,j){
+  const rets={}; META.forEach(m=>rets[m.k]=monthlyRets(S[m.k],i,j));
+  const cChina=corr(rets.hs300,rets.zz500);
+  const cUS=corr(rets.sp500,rets.ndx);
+  const cCross=(corr(rets.hs300,rets.sp500)+corr(rets.zz500,rets.ndx)+corr(rets.hs300,rets.ndx)+corr(rets.zz500,rets.sp500))/4;
+  document.getElementById('reco').innerHTML=`
+    <b>配置思路（基于当前区间数据）：</b><br>
+    • 区内 A股内部相关性约 <b>${cChina.toFixed(2)}</b>、美股内部约 <b>${cUS.toFixed(2)}</b>，但<b>中美之间仅约 ${cCross.toFixed(2)}</b> —— 跨市场分散是降低波动的主要来源，单押一边性价比低。<br>
+    • 沪深300偏大盘价值、中证500偏中小盘成长波动更高；标普500均衡、纳指100成长属性最强、回报最高但回撤也最大。<br>
+    • 较稳健者可向「大盘价值 / 美股为主」倾斜并提高沪深300+标普500权重；追求弹性者增配中证500与纳指100，但需承受更深回撤。<br>
+    • 实操建议：<b>按季度或年度再平衡</b>，并在这四类股票资产之外另配债券/货币基金来真正控制整体波动（本页四个指数均为权益，组合波动天花板有限下行）。`;
+}
+
+// ---------- chart ----------
+const cv=document.getElementById('chart'), ctx2=cv.getContext('2d');
+let chartState=null;
+function drawChart(i,j){
+  const dpr=window.devicePixelRatio||1;
+  const W=cv.clientWidth, H=380;
+  cv.width=W*dpr; cv.height=H*dpr; ctx2.setTransform(dpr,0,0,dpr,0,0);
+  ctx2.clearRect(0,0,W,H);
+  const padL=52,padR=16,padT=14,padB=26;
+  const log=document.getElementById('logscale').checked;
+  // build normalized series
+  const lines=[];
+  META.forEach(m=>{ if(!visible[m.k])return; const a=S[m.k]; const base=a[i]; const pts=[];
+    for(let t=i;t<=j;t++) pts.push(a[t]/base*100); lines.push({k:m.k,nm:m.nm,c:m.c,pts}); });
+  if(visible.port){ const {nav}=portfolioSeries(i,j); lines.push({k:'port',nm:'组合',c:getCSS('--port'),pts:nav,dash:true}); }
+  if(!lines.length)return;
+  let lo=Infinity,hi=-Infinity; lines.forEach(L=>L.pts.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);}));
+  const tf=v=> log?Math.log10(v):v;
+  let ymin=tf(lo*0.97), ymax=tf(hi*1.03);
+  const n=j-i;
+  const X=t=>padL+(W-padL-padR)*(t/n);
+  const Y=v=>padT+(H-padT-padB)*(1-(tf(v)-ymin)/(ymax-ymin));
+  // gridlines
+  ctx2.strokeStyle=getCSS('--line'); ctx2.fillStyle=getCSS('--mut'); ctx2.font='11px sans-serif'; ctx2.lineWidth=1;
+  const ticks=5;
+  for(let g=0;g<=ticks;g++){ const vv=lo+(hi-lo)*g/ticks; const y=Y(vv);
+    ctx2.globalAlpha=.5; ctx2.beginPath();ctx2.moveTo(padL,y);ctx2.lineTo(W-padR,y);ctx2.stroke(); ctx2.globalAlpha=1;
+    ctx2.fillText(vv.toFixed(0), 8, y+4); }
+  // x labels (years)
+  let lastY=''; for(let t=0;t<=n;t++){ const yr=months[i+t].slice(0,4); if(yr!==lastY && (t%Math.ceil(n/8)===0)){ lastY=yr;
+    ctx2.fillText(yr, X(t)-12, H-8); } }
+  // lines
+  lines.forEach(L=>{ ctx2.beginPath(); ctx2.strokeStyle=L.c; ctx2.lineWidth=L.dash?2.4:1.8; ctx2.setLineDash(L.dash?[6,4]:[]);
+    L.pts.forEach((v,t)=>{ const x=X(t),y=Y(v); t?ctx2.lineTo(x,y):ctx2.moveTo(x,y); }); ctx2.stroke(); });
+  ctx2.setLineDash([]);
+  chartState={i,j,n,X,Y,lines,padL,padR,W,H,padT,padB};
+}
+// tooltip / crosshair
+const tip=document.getElementById('tip');
+cv.onmousemove=e=>{ if(!chartState)return; const r=cv.getBoundingClientRect(); const x=e.clientX-r.left;
+  const {n,padL,W,padR,i,lines,X,Y,padT,padB,H}=chartState;
+  let t=Math.round((x-padL)/((W-padL-padR))*n); t=Math.max(0,Math.min(n,t));
+  ctx2.save();
+  drawChart(+selStart.value,+selEnd.value);
+  const cs=chartState;
+  ctx2.strokeStyle=getCSS('--mut'); ctx2.globalAlpha=.4; ctx2.beginPath();ctx2.moveTo(cs.X(t),cs.padT);ctx2.lineTo(cs.X(t),cs.H-cs.padB);ctx2.stroke();ctx2.globalAlpha=1;
+  cs.lines.forEach(L=>{ ctx2.fillStyle=L.c; ctx2.beginPath(); ctx2.arc(cs.X(t),cs.Y(L.pts[t]),3.2,0,7); ctx2.fill(); });
+  ctx2.restore();
+  let html=`<div class="tt">${months[cs.i+t]}　(起点=100)</div>`;
+  cs.lines.slice().sort((a,b)=>b.pts[t]-a.pts[t]).forEach(L=>{ html+=`<div><span style="color:${L.c}">●</span> ${L.nm}: <b>${L.pts[t].toFixed(1)}</b> (${fmtPct(L.pts[t]/100-1)})</div>`; });
+  tip.innerHTML=html; tip.style.display='block';
+  tip.style.left=Math.min(e.clientX+14, window.innerWidth-180)+'px'; tip.style.top=(e.clientY+14)+'px';
+};
+cv.onmouseleave=()=>{ tip.style.display='none'; drawChart(+selStart.value,+selEnd.value); };
+
+// legend
+function buildLegend(){
+  const el=document.getElementById('legend');
+  const items=[...META,{k:'port',nm:'组合',c:getCSS('--port')}];
+  el.innerHTML=items.map(m=>`<span data-k="${m.k}" class="${visible[m.k]?'':'off'}"><i style="background:${m.c}"></i>${m.nm}</span>`).join('');
+  el.querySelectorAll('span').forEach(s=>s.onclick=()=>{ const k=s.dataset.k; visible[k]=!visible[k]; s.classList.toggle('off',!visible[k]); drawChart(+selStart.value,+selEnd.value); });
+}
+
+document.getElementById('logscale').onchange=()=>drawChart(+selStart.value,+selEnd.value);
+window.addEventListener('resize',()=>drawChart(+selStart.value,+selEnd.value));
+
+// init
+buildLegend(); buildModelBtns(); buildWeightInputs(); render();
+</script>
+</body>
+</html>
